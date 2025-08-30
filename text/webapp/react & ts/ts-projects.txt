@@ -1,0 +1,42 @@
+@ ReactTs
+$ npx create-react-app app --template typescript
+  @ React App은 만들어주나 다른 Project 진행시 반드시 생성해야함.
+  $ npm init -y
+  $ npm install typescript ts-node @types/node --save-dev
+  $ npx tsc --init
+  $ npx ts-node src/index.ts
+
+$ npm install ts-node -D 
+$ npm install serve -D
+
+$ vim .prettierrc.js
+  module.exports = {
+    singleQuote: true,
+    semi: false,
+  };
+
+$ cd app 
+$ npm run start     # 개발모드
+$ npm run build     # 빌드모드 -> 웹팩 만들기
+$ npx serve build   # 웹팩 실행
+
+@ 가짜 데이터 제공 패키지 설치
+$ npm i chance luxon 
+$ npm i @types/chance @types/luxon
+$ cd src; mkdir data; cd data; touch chance.ts date.ts image.ts index.ts util.ts  
+
+@ HTML Element interface
+  HTMLHeadElement   ← HTMLDivElement
+                    ← HTMLAnchorElement
+                    ← HTMLHeadingElement
+                    ← HTMLInputElement
+                    ← HTMLImageElement
+  HTMLBodyElement   ← HTMLDivElement
+                    ← HTMLAnchorElement
+                    ← HTMLHeadingElement
+                    ← HTMLInputElement
+                    ← HTMLImageElement
+                    
+@ HTMLElemnt의 상속관계
+  EventTagret   ← Node    ← Element   ← HTMLElemnt
+

@@ -1,0 +1,125 @@
+@ pyenv 설치시 필요 패키지 설치
+$ sudo apt-get -y install \
+    make \
+    llvm \
+    git \
+    build-essential \
+    libssl-dev \
+    zlib1g-dev \
+    libbz2-dev \
+    libreadline-dev \
+    libsqlite3-dev \
+    libxml2-dev \
+    libxmlsec1-dev \
+    libncurses5-dev \
+    libncursesw5-dev \
+    libffi-dev \
+    liblzma-dev \
+    tk-dev \
+    wget \
+    curl \
+    xz-utils \
+    git
+     
+Or
+$ sudo dnf -y install gcc \
+    bzip2 \
+    zlib-devel \
+    bzip2-devel \
+    openssl \
+    openssl-devel \
+    readline \
+    readline-devel \
+    sqlite \
+    sqlite-devel \
+    tk-devel \
+    xz \ 
+    xz-devel \
+    libffi-devel \
+    git \
+    wget
+
+
+$ sudo dnf makecache --refresh
+$ sudo dnf -y install xz xz-devel
+$ sudo dnf -y --allowerasing install curl
+
+    
+$ curl -L https://github.com/pyenv/pyenv-installer/raw/master/bin/pyenv-installer | zsh
+$ exec $SHELL [or] $ source ~/.zshrc
+
+@ pyenv 환경설정(zsh)
+$ echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.zprofile
+$ echo 'export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.zprofile
+$ echo 'eval "$(pyenv init --path)"' >> ~/.zprofile
+
+$ echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.zshrc
+$ echo 'command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.zshrc
+$ echo 'eval "$(pyenv init -)"' >> ~/.zshrc
+$ echo 'eval "$(pyenv virtualenv-init -)"' >> ~/.zshrc
+$ exec $SHELL [or] $ source ~/.zshrc
+
+@ python 환경설정
+$ pyenv install --list | grep 3.10.
+$ pyenv install 3.10.13
+$ pyenv versions                         // 현재 pyenv로 설치된 파이썬 버전 목록
+$ python3 --version                      // 현재 파이썬 버전
+
+$ pyenv global 3.10.13
+$ python3 --version                      // 현재 파이썬 버전
+
+@ Poetry - Poetry is a tool for dependency management and packaging in Python.
+ -.toml: 프로젝트 의존성의 메타 데이터 저장
+ -.lock: 설치된 패키지들의 version, hash 저장
+$ curl -sSL https://raw.githubusercontent.com/python-poetry/poetry/master/get-poetry.py
+$ source $HOME/.poetry/env
+' 설치확인
+$ vim ~/.zshrc
+	# 맨 마지막 줄에 해당 부분이 있는지 확인
+	export PATH="$HOME/.poetry/bin:$PATH"
+
+' 버전 확인
+$ poetry --version
+>> Poetry version 1.1.13
+
+' .poetry 폴더 생성 됐는지 확인
+$ ls -al
+>> .poetry
+
+' 초기 실행 명령어
+$ poetry init
+
+' 패키지 관리
+- 처음 패키지 설치를 하게 되면 poetry는 자동으로 가상환경을 생성하는 것을 볼 수 있다.
+  ${HOME}/Library/Caches/pypoetry/virutalenvs/{PROJECT-NAME}-{HASH} 형태로 가상환경이 생성.
+
+# 패키지 설치
+$ poetry add {PACKAGE}
+
+# 패키지 삭제
+$ poetry remove {PACKAGE}
+
+# pyproject.toml 파일을 읽고 종속성을 해결하고 설치
+$ poetry install
+
+
+@ FastAPI (준비작업 - Full Stack)
+$ mkdir -p ~/projects/python/venv/myapi
+$ cd ~/projects/python/venv/myapi
+$ pyenv virtualenv 3.10.9 myapi
+$ pyenv local myapi
+$ cd myapi
+$ pip install fastAPI
+$ pip install uvicorn
+
+@ Jupyter Lab (설치)
+$ pip install jupyterlab
+@ WSL에서 jupyter notebook 사용하기 위해 config 파일 수정
+$ jupyter lab --generate-config
+$ vi ~/.jupyter/jupyter_lab_config.py
+    c.LabApp.open_browser = False -> True
+$ jupyter lab
+
+@ Jupyter Console (설치)
+$ pip install jupyter-console
+$ jupyter console

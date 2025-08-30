@@ -1,0 +1,11 @@
+//  Windows11 마이크로소프트스토어 제거 명령어
+
+
+Get-AppxPackage -alluser *WindowsStore* | Remove-Appxpackage
+
+
+
+
+//  Windows11 마이크로소프트스토어 설치 명령어
+
+Get-AppxPackage -AllUsers Microsoft.WindowsStore* | Foreach {Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\AppXManifest.xml"}

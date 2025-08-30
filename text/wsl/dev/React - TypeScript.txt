@@ -1,0 +1,222 @@
+React - TypeScript 
+React는  JSX라는 문법을 사용 꺽쇠 사이에 타입과 속성을 부여 프로젝트의 구조를 짜는 목적으로 사용된다
+이러한 컴포넌트들 사이에는 포함관계를 설정할 수 있는데, 
+이때 상위 컴포넌트를 parent component, 하위 컴포넌트를 child component라고 부른다. 
+그리고 부모-자식 관계가 설정되면 부모 컴포넌트 내부에서는 children prop을 통해 자식 컴포넌트 정보에 접근할 수 있다.
+
+<ParentComponent>
+  <ChildComponent/>
+</ParantComponent>
+
+const ParantComponent = (props) =>{
+  return( 
+    <>
+      {props.children}
+    </>
+  )
+}
+
+===========================================================================
+     방법#1 
+   - props는 부모 컴포넌트가 자식컴포넌트에게 넘겨준 데이터들의 묶음
+   - props는 object literal 형태 - {key: "value"} 데이터 형태
+===========================================================================
+//App.js
+
+import React from "react";
+
+function App() {
+  return <Mother />;
+}
+
+
+function Mother() {
+	const name = '홍부인';
+  return <Child motherName={name} />; // 💡props로 name을 전달
+}
+
+function Child(props) {	// 자식 컴포넌트에서 props값 받기
+  return <div>나는 {props.motherName}의 아들입니다!</div>;
+}
+
+export default App
+
+===========================================================================
+     방법#2 : props Children
+   - 부모 컴포넌트에서 호출하는 자식 컴포넌트 태그 사이에 전달할 데이터를 입력하는 방법
+===========================================================================
+import React from "react";
+
+function App() {
+  return <User>안녕하세요</User>;	//props children으로 데이터 전달
+}
+
+function User(props) {
+  return <div>{props.children}</div>;	// 저식컴포넌트에서 children값 받기
+}
+
+export default App;
+
+===========================================================================
+ 구조분해할당으로 props 값 추출
+===========================================================================
+
+// App.js
+
+import React from "react";
+import Child from "Child";
+
+function App(){
+const name="test";
+
+return <Child age={22}name={name}>이름</Child>
+
+
+//Child.js
+
+import React from "react";
+
+function Child({age, name, children}) {
+<div> Child </div>
+}
+
+export default Child;
+
+==========================================================================
+ PropsWithChildren -> for typescript
+==========================================================================
+//========================================================================
+// children을 매번 저렇게 컴포넌트의 props 타입에 직접 정의해서 사용하게 되면, 
+// 타입이 한 곳에서 일괄적으로 관리되지 않는다는 단점이 있습니다.
+//========================================================================
+import { ReactElement } from 'react';  
+  
+type MyComponentProps = {  
+  children: ReactElement;  
+};  
+  
+function MyComponent(props: MyComponentProps) {  
+  return (  
+    <div>  
+      {props.children}  
+    </div>  
+  );  
+}  
+  
+export default MyComponent;  
+
+//========================================================================
+// 상기의 단점을 제거하기 위하여 Children이라는 공통타입을 정의해놓고 사용
+//========================================================================
+import { ReactElement } from 'react';  
+  
+type Children = {  
+  children: ReactElement;  
+}  
+  
+type MyComponentProps = Children & {  
+  title: string;  
+};  
+  
+function MyComponent(props: MyComponentProps) {  
+  const { title, children } = props;  
+  
+  return (  
+    <div>  
+      <p>{title}</p>  
+      {children}  
+    </div>  
+  );  
+}  
+  
+export default MyComponent;  
+
+//========================================================================
+// 상기의 단점을 제거하기 위하여 PropsWithChildren 사용
+//========================================================================
+import { PropsWithChildren } from 'react';  
+
+// 요기가 PropsWithChildren으로 변경 사용됨
+// type Children = {  
+//  children: ReactElement;  
+//}  
+  
+type MyComponentProps = PropsWithChildren<{  
+  title: string;  
+}>;  
+  
+function MyComponent(props: MyComponentProps) {  
+  const { title, children } = props;  
+  
+  return (  
+    <div>  
+      <p>{title}</p>  
+      {children}  
+    </div>  
+  );  
+}  
+  
+export default MyComponent;  
+
+
+==========================================================================
+ FC: Function Component 타입의 줄임말로, React + Typescript 조합으로 개발할 때 사용하는 타입
+==========================================================================
+//
+// React.FC를 사용하는 경우에는 다음과 같이 props의 타입을 Generics으로 넣어서 사용
+//
+import React from 'react';
+
+type GreetingsProps = {
+  name: string;
+};
+
+const Greetings: React.FC<GreetingsProps> = ({ name }) => (
+  <div>Hello, {name}</div>
+);
+export default Greetings;
+
+//
+// React.FC 사용을 지양해야 하는 이유?
+//
+1. children - React.FC를 사용을 하면 props 에 기본적으로 children이 들어가있다는 것 입니다.
+  : 타입스크립트를 쓰는 이유중 하나가 정확한 타입을 지정을 해주면서 자바스크립트 코드의 안전성을 향상 시키는 부분인데
+      FC를 사용하면 컴포넌트에 children이 있을 수 있다는 것을 가정하여 언제든지 children의 타입 지정 없이 전달이 가능하기
+      때문에 타입이 명확하지 않다는 단점
+
+export const Greeting: React.FC<GreetingProps> = ({ name }) => {
+  return <h1>Hello {name}</h1>
+}
+
+const App = () => (
+  <>
+    <Greeting name="Stefan">
+      <span>{"I can set this element but it doesn't do anything"}</span> // children 전달
+    </Greeting>
+  </>
+)
+
+2. defaultProps - props에 기본값을 세팅할 수 있도록 도와주는데, React.FC를 사용할 시에는 defaultProps 인식에 대한 이슈 존재
+
+type GreetingsProps = {
+  name: string;
+  mark: string;
+};
+
+const Greetings: React.FC<GreetingsProps> = ({ name, mark }) => (
+  <div>
+    Hello, {name} {mark}
+  </div>
+);
+
+Greetings.defaultProps = {
+  mark: '!' // 유효하지 않음.
+};
+
+export default Greetings;
+
+3. 코드 길이가 더 길다...
+const C1: React.FC<CProps> = (props) => { }
+const C2 = (props: CProps) => {};
+
+

@@ -1,0 +1,201 @@
+@ wsl  설치
+C:\> wsl -install 
+
+@ reboot computer
+
+@ wsl ubuntu 설치
+C:\> wsl -l -v
+C:\> wsl --unregister Ubuntu
+C:\> wsl --install -d Ubuntu
+C:\> wsl --set-default-version 2    // 배포판 포맷을 WSL 2 로 설정
+C:\> wsl --set-default Ubuntu       // 설치된 배포중에 특정 배포를 기본으로 설정
+C:\> wsl --set-version Ubuntu 2
+
+C:\> wsl --shutdown                 // 종료 , 시작은 wsl
+
+@ wsl ubuntu 설치후 설정
+$ lsb_release -a                    // ububtu version check 
+$ sudo apt update
+$ sudo apt upgrade
+$ sudo apt install mc 
+
+
+@ wsl OpenSsh 설치 - SSH서버 설치하기
+$ sudo apt install openssh-server
+$ sudo systemctl enable ssh
+$ sudo apt install net-tools
+$ ifconfig                                                              // IP 확인
+$ sudo ssh-keygen -A                                                    // 호스트키 생성
+$ sudo vi /etc/ssh/sshd_config                                          // 비밀번호 인증
+    PasswordAuthentication no >> yes                                    // 내용 수정
+
+$ sudo service ssh start
+
+@ Oh my zsh 설치
+$ sudo apt install zsh
+$ sh -c "$(wget https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh -O -)"
+$ vi ~/.zshrc
+    ZSH_THEME="agnoster"                                                // 내용 수정
+
+$ source .zshrc
+
+@ 사용자 이름만 표시하기
+$ vi ~/.zshrc
+    # 맨 마지막 줄에 입력합니다
+    prompt_context() {
+    if [[ "$USER" != "$DEFAULT_USER" || -n "$SSH_CLIENT" ]]; then
+        prompt_segment black default "%(!.%{%F{yellow}%}.)$USER"
+    fi
+    }
+
+@ Syntax Highlighting ( 명령어 강조 )
+$ cd ~/.oh-my-zsh/plugins
+$ git clone https://github.com/zsh-users/zsh-syntax-highlighting.git \
+    ${ZSH:-~/.oh-my-zsh}/plugins/zsh-syntax-highlighting
+$ echo "source ${(q-)PWD}/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" \
+    >> ${ZDOTDIR:-$HOME}/.zshrc
+
+@ zsh-autosuggestions ( 자동완성 )
+$ cd ~/.oh-my-zsh/plugins
+$ git clone https://github.com/zsh-users/zsh-autosuggestions \
+    ${ZSH:-~/.oh-my-zsh}/plugins/zsh-autosuggestions
+$ echo "source ${(q-)PWD}/zsh-autosuggestions/zsh-autosuggestions.zsh" \
+    >> ${ZDOTDIR:-$HOME}/.zshrc
+
+@ plugin 환경설정
+$ vi ~/.zshrc
+    plugins=(                                // 수정
+        git 
+        zsh-syntax-highlighting
+        zsh-autosuggestions
+    )      
+
+$ source ~/.zshrc
+
+@ multiline (prompt newline & cursor) => 선택사양
+$ vi ~/.oh-my-zsh/themes/agnoster.zsh-theme
+    ## NewLine                              // 추가 
+    prompt_newline() {
+    if [[ -n $CURRENT_BG ]]; then
+        echo -n "%{%k%F{$CURRENT_BG}%}$SEGMENT_SEPARATOR
+    %(?.%F{$CURRENT_BG}.%F{red})❯%f"
+
+    else
+        echo -n "%{%k%}"
+    fi
+
+    echo -n "%{%f%}"
+    CURRENT_BG=''
+    }
+
+    ## Main prompt                          // 수정                     
+    build_prompt() {
+    RETVAL=$?
+    prompt_status
+    prompt_virtualenv
+    prompt_aws
+    prompt_context
+    prompt_dir
+    prompt_git
+    prompt_bzr
+    prompt_hg
+    prompt_newline                          // <-- add
+    prompt_end
+    }
+    
+============================================================    
+@ 참고사항 shell variable indirection:
+============================================================
+${parameter:-word} : If parameter is unset or null, the expansion of word is substituted.
+${parameter:=word} : If parameter is unset or null, the expansion of word is assigned to parameter.
+${parameter:?word} : If parameter is null or unset, the expansion of word (or a message to that effect 
+                        if word is not present) is written to the standard error
+${parameter:+word} : If parameter is null or unset, nothing is substituted, 
+                        otherwise the expansion of word is substituted.
+
+$ test 0 -eq 0 && echo $? || echo $?
+    && : if 
+    || : else
+    in script 
+        [ 0 -eq 0 ] && echo $? || echo $?
+
+    -n <string>: String length is non-zero.
+    -z <string>: String length is zero.
+    <string>: String value is non-zero (quivalent to “-n <string>”).
+    <string_a> = <string_b>: Both string_a and string_b are equal.
+    <string_a> != <string_b>: The strings string_a and string_b aren’t equal.
+
+    <integer_a> -eq <integer_b>: Integer_a is equal to integer_b.
+    <integer_a> -ne <integer_b>: Integer_a is not equal to integer_b
+    <integer_a> -ge <integer_b>: Integer_a is greater than or equal to integer_b.
+    <integer_a> -gt <integer_b>: Integer_a is greater than integer_b.
+    <integer_a> -le <integer_b>: Integer_a is less than or equal to integer_b.
+    <integer_a> -lt <integer_b>: Integer_a is less than integer_b.
+
+    <file_a> -ef <file_b>: Both file_a and file_b have similar device and inode number. If it’s true, then it signifies that the files are most likely symlinked. Learn more about Linux symbolic links.
+    <file_a> -nt <file_b>: In terms of modification date, file_a is newer than file_b.
+    <file_a> -ot <file_b>: File_a is older than file_b.
+    -e <file_a>: File_a exists.
+    -f <file_a>: File_a exists and a regular file.
+    -d <file_a>: File_a exists and is a directory.
+    -r <file_a>: File_a exists with read permissions.
+    -w <file_a>: File_a exists with write permissions.
+    -x <file_a>: File_a exists with execute permissions.
+    -s <file_a>: File_a exists and file size is greater than zero.
+    -O <file_a>: File_a exists and the owner is effective user ID.
+    -G <file_a>: File_a exists and the owner is effective group ID.
+    -h <file_a>: File_a exists and it’s a symbolic link.
+    -L <file_a>: File_a exists and it’s a symbolic link.
+    -b <file_a>: File_a exists. It’s a block-special file.
+    -c <file_a>: File_a exists. It’s a character-special file.
+    -S <file_a>: File_a exists. It’s a socket.
+
+============================================================ 
+@ "WSL --debug-shell"로 살펴보는 WSL 2 VM의 리눅스 환경
+============================================================ 
+wsl에서 VM을 시작하면 작업 관리자에는 다음의 VM 프로세스가 추가로 생성되고,
+
+    vmmemWSL
+    vmwp.exe
+
+shell 진입이 가능합니다.
+
+c:\temp> wsl --debug-shell
+
+Welcome to CBL-Mariner 2.0.20240112 (x86_64) - Kernel 5.15.153.1-microsoft-standard-WSL2 (hvc1)
+TESTPC login: root (automatic login)
+
+# tty
+    /dev/hvc1
+
+
+위의 출력에도 나오지만, 이 운영체제의 커널은 마이크로소프트가 커스터마이징한 것이고, 배포본 종류는 CBL-Mariner라고 합니다.
+wsl --debug-shell 내부에서는 각각에 대응한 WSLGd 프로세스를 볼 수 있습니다.
+
+# cat /etc/wsl.conf
+    command=/usr/bin/WSLGd
+
+# ps -oeuser,pid,ppid,cmd -C WSLGd
+    EUSER      PID  PPID CMD
+    root       314   298 /usr/bin/WSLGd
+    root      2306  2297 /usr/bin/WSLGd
+    root      2350  2341 /usr/bin/WSLGd
+
+해당 프로세스들은 pid=1인 /init이 실행한 또 다른 /init을 부모로 둡니다.
+
+#  ps -oeuser,pid,ppid,cmd --ppid 1
+    EUSER      PID  PPID CMD
+    ...[생략]...
+    root       298     1 /init
+    root      2297     1 /init
+    root      2341     1 /init
+
+// "Ubuntu 20.04" WSL 2 인스턴스에서 실행
+
+$ ps -oeuser,pid,ppid,cmd --pid 333
+EUSER      PID  PPID CMD
+root       333     1 /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+
+$ ps -oeuser,pid,ppid,cmd --pid 1
+EUSER      PID  PPID CMD
+root         1     0 /sbin/init

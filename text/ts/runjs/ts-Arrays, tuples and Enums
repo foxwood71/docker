@@ -1,0 +1,33 @@
+// Arrays, tuples and Enums
+// Arrays
+let numbers1: number[] = [1, 2, 3, 4, 5];
+let numbers2: Array<number> = [1, 2, 3, 4, 5];
+let readonlyNumbers: ReadonlyArray<number> = [1, 2, 3, 4, 5]; // ReadonlyArray
+
+// Tuples
+let person: [string, number] = ["Alice", 30];
+let optionalPerson: [string, number?] = ["Alice"];
+let labeledPerson: [name: string, age: number] = ["Alice", 30];
+
+// Enums
+// named values enum values are assigned numeric values starting from 0
+enum Color{ Red, Green, Blue }
+// assign custom values to enum
+enum ColorIndex {
+  Red = 1,
+  Green = 2,
+  Blue = 4
+}
+
+// string-based enum
+enum UserRole {
+  Admin = "ADMIN",
+  Editor = "EDITOR",
+  Viewer = "VIEWER"
+}
+
+let backgroundColor: Color = Color.Blue;
+if (backgroundColor === Color.Blue) {
+  // Do something if the background color is blue
+  console.log(Color.Blue)
+}

@@ -1,0 +1,142 @@
+$ sudo vi /etc/yum.repos.d/MariaDB.repo
+    [mariadb]
+    name = MariaDB
+    baseurl = http://yum.mariadb.org/10.11/rhel9-amd64
+    gpgkey=https://yum.mariadb.org/RPM-GPG-KEY-MariaDB
+    gpgcheck=1
+
+$ sudo dnf repolist
+    repo id                         repo name
+    appstream                       Rocky Linux 9 - AppStream
+    baseos                          Rocky Linux 9 - BaseOS
+    crb                             Rocky Linux 9 - CRB
+    epel                            Extra Packages for Enterprise Linux 9 - x86_64
+    epel-cisco-openh264             Extra Packages for Enterprise Linux 9 openh264 (From Cisco) - x86_64
+    epel-next                       Extra Packages for Enterprise Linux 9 - Next - x86_64
+    extras                          Rocky Linux 9 - Extras
+    mariadb                         MariaDB
+    
+    
+$ sudo dnf -y update
+
+$ sudo dnf -y install MariaDB-server MariaDB-client
+
+$ sudo systemctl status mariadb
+$ sudo systemctl enable mariadb
+$ sudo systemctl start mariadb
+
+[* Verify MariaDB version]
+$ mariadb --version
+    mariadb  Ver 15.1 Distrib 10.6.11-MariaDB, for debian-linux-gnu (x86_64) using  EditLine wrapper
+
+[* Start security script prompts]
+$ sudo mariadb-secure-installation
+    NOTE: RUNNING ALL PARTS OF THIS SCRIPT IS RECOMMENDED FOR ALL MariaDB
+        SERVERS IN PRODUCTION USE!  PLEASE READ EACH STEP CAREFULLY!
+
+    In order to log into MariaDB to secure it, we'll need the current
+    password for the root user.  If you've just installed MariaDB, and
+    you haven't set the root password yet, the password will be blank,
+    so you should just press enter here.
+
+    Enter current password for root (enter for none):
+    OK, successfully used password, moving on...
+
+    Setting the root password ensures that nobody can log into the MariaDB
+    root user without the proper authorisation.
+
+    You already have a root password set, so you can safely answer 'n'.
+
+    Change the root password? [Y/n] n
+    ... skipping.
+
+    By default, a MariaDB installation has an anonymous user, allowing anyone
+    to log into MariaDB without having to have a user account created for
+    them.  This is intended only for testing, and to make the installation
+    go a bit smoother.  You should remove them before moving into a
+    production environment.
+
+    Remove anonymous users? [Y/n] n
+    ... skipping.
+
+    Normally, root should only be allowed to connect from 'localhost'.  This
+    ensures that someone cannot guess at the root password from the network.
+
+    Disallow root login remotely? [Y/n] Y
+    ... Success!
+
+    By default, MariaDB comes with a database named 'test' that anyone can
+    access.  This is also intended only for testing, and should be removed
+    before moving into a production environment.
+
+    Remove test database and access to it? [Y/n] n
+    ... skipping.
+
+    Reloading the privilege tables will ensure that all changes made so far
+    will take effect immediately.
+
+    Reload privilege tables now? [Y/n] Y
+    ... Success!
+
+    Cleaning up...
+
+    All done!  If you've completed all of the above steps, your MariaDB
+    installation should now be secure.
+
+    Thanks for using MariaDB!
+
+
+$ sudo mariadb
+    MariaDB [(none)]> show databases;
+
+$ sudo mariadb
+    MariaDB [(none)]> use mysql
+    MariaDB [mysql]> SELECT Host,User,plugin,authentication_string FROM mysql.user;
+    +-----------+-------------+-----------------------+-------------------------------------------+
+    | Host      | User        | plugin                | authentication_string                     |
+    +-----------+-------------+-----------------------+-------------------------------------------+
+    | localhost | mariadb.sys | mysql_native_password |                                           |
+    | localhost | root        | mysql_native_password | *27436D0525ACF6DAE85A50661B8A34F38F6513E3 |
+    | localhost | mysql       | mysql_native_password | invalid                                   |
+    +-----------+-------------+-----------------------+-------------------------------------------+
+    3 rows in set (0.001 sec)
+
+1 > 위에 보이는 root 행에 대해서 localhost 대신 '%' 로 update하여 모든 ip 에 대해서 접근이 가능하게 한다.
+    GRANT ALL PRIVILEGES ON *.* TO '아이디'@'%' IDENTIFIED BY '패스워드'; 
+
+2 > 똑같이 root 에 해당하는, Host 를 '%'로 하는 row를 하나 추가(insert) 한다.
+    CREATE USER IF NOT EXISTS  'root'@'%' IDENTIFIED BY 'cicsii';
+    GRANT ALL PRIVILEGES ON *.* TO 'root'@'%'IDENTIFIED BY 'cicsii';
+    FLUSH PRIVILEGES;
+
+    CREATE USER IF NOT EXISTS  'blue'@'localhost' IDENTIFIED BY 'cicsii';
+    GRANT ALL PRIVILEGES ON *.* TO 'blue'@'localhost'IDENTIFIED BY 'cicsii';
+    FLUSH PRIVILEGES;
+
+    CREATE USER IF NOT EXISTS  'blue'@'%' IDENTIFIED BY 'cicsii';
+    GRANT ALL PRIVILEGES ON *.* TO 'blue'@'%' IDENTIFIED BY 'cicsii';
+    FLUSH PRIVILEGES;
+
+
+마지막으로 LISTEN 하는 IP를 확인하고 이를 변경해 주어야 합니다. 
+$ sudo netstat -ntlp | grep mariadbd
+    tcp        0      0 127.0.0.1:3306          0.0.0.0:*               LISTEN      10815/mariadbd
+
+$ sudo vim  /etc/mysql/mariadb.conf.d/50-server.cnf
+    bind-address            = 127.0.0.1
+        -> bind-address            = *
+
+$ sudo service mariadb restart
+
+$ sudo netstat -ntlp | grep mariadbd
+    tcp        0      0 0.0.0.0:3306          0.0.0.0:*               LISTEN      16343/mariadbd
+
+
+[ mariadb 관리툴로 접속 ]
+    Library :  libmysql.dll, mariadb인 경우에는(libmariadb.dll 을 선택), 둘 다 접속은 가능
+    Hostname / IP: localhost
+    User: root
+    Password: root 패스워드 입력
+
+    오류 발생시 => 'Access denied for user 'root'@'localhost' (using password: YES)'
+    ifconfig로 확인된 ip 주소로 ip를 설정하면 된다

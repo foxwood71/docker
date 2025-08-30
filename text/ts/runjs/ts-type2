@@ -1,0 +1,68 @@
+// Defining and using custom types
+// Type aliases
+type Point = {
+  x: number;
+  y: number;
+};
+
+// Now you can use 'Point' to represent coordinates / Point is Type aliases 
+let p: Point = { x: 10, y: 20 };
+
+type User = {
+  name: string;
+  email: string;
+};
+// Alias for a Promise containing an array of Users
+type UserPromise = Promise<User[]>;
+// Now you can use 'UserPromise' as a type
+let getUsers: UserPromise;
+
+// Union and intersection types
+// Union types
+type StringOrNumber = string | number;
+let variable: StringOrNumber;
+variable = "hello";  // This is ok
+variable = 42;    // This is ok
+variable = true;  // Error: Type 'boolean' is not assignable to type 'StringOrNumber'
+
+// Intersection types
+type HasName = { name: string };
+type HasAge = { age: number };
+type Person = HasName & HasAge;
+// This is okay
+let person: Person = {
+  name: "Alice",
+  age: 30
+};  
+// Error: Property 'age' is missing in type '{ name: string; }' but required in type 'Person'
+let invalidPerson: Person = {
+  ame: "Bob"
+};  
+
+// Type guards and type predicates
+// TypeScript에는 변수 또는 매개 변수의 유형을 좁히는 런타임 검사를 수행할 수 있는 Type guards라는 기능이 있습니다. Type guards는 검사를 수행하고 부울 결과를 반환하는 표현식입니다. 유형 가드가 참이면 TypeScript는 실제 분기의 범위 내에서 유형을 좁힙니다
+function doSomething(value: string | number) {
+  // Type guards : typeof value === "string"
+  if (typeof value === "string") {
+  // In this scope, TypeScript knows that `value` is a string
+    console.log(value.toUpperCase());
+  } else {
+    // In this scope, TypeScript knows that `value` is a number
+    console.log(value.toFixed(2));
+  }
+}
+  
+// TypeScript는 또한 type predicates라는 고급 유형 type guards를 지원합니다. type predicates는 부울을 반환하는 함수이지만, 이 함수가 type guards을 TypeScript에 알려주는 특별한 반환 유형 주석이 있습니다.
+// 이 예에서 isString은 값을 인수로 가져다가 부울을 반환하는 함수이지만 반환 유형에 type predicates도 포함됩니다. 이 경우 type predicates 값은 함수가 참을 반환하는 조건에서 값에 대한  type  정보를 추가하는 문자열입니다. 이 정보는 후속 코드에서 TypeScript의  type 검사기에서 사용할 수 있으며, 이 함수가 참을 반환할 때 값의  type이 문자열임을 알려줍니다.
+function isString(value: any): value is string {
+  return typeof value === "string";
+}
+function doSomething(value: string | number) {
+  if (isString(value)) {
+    // In this scope, TypeScript knows that `value` is a string
+    console.log(value.toUpperCase());
+  } else {
+     // In this scope, TypeScript knows that `value` is a number
+    console.log(value.toFixed(2));
+  }
+}

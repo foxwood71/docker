@@ -1,0 +1,88 @@
+// Type 자동 형변환(coercion) 및 Type 단언(assertions)
+// "타입 표명(type assertion)"이라 불리는 메커니즘이 사용됩니다. TypeScript의 타입 표명은 프로그래머가 컴파일러에게 내가 너보다 타입에 더 잘 알고 있고, 나의 주장에 대해 의심하지 말라고 하는 것과 같습니다.
+// 자동 형변환(Type coercion)은 한 데이터 타입에서 다른 데이터 타입(예, 문자열을 숫자로)으로 값을 자동 또는 암시적으로 변환하는 것을 의미
+
+let result = "Hello, " + 42; // number 42 is coerced into a string - implicit type coercion
+console.log(result)
+
+let someValue: any = "this is a string";
+let strLength: number = (someValue as string).length;
+
+// TypeScript에서의 변성(Variance)
+// 공변성(Covariance)과 반공변성(Contravariance)
+/*
+타입 시스템의 Typing rule 또는 Type constructor(제네릭 등)는 다음 중 하나의 성질을 가진다.
+Covariant(공변): 서브타입의 순서가 보존되는 경우. 즉, 좁은(more specific) 타입 ≤ 넓은(more generic) 타입 순서를 보존하는 경우. 
+즉, Type constructor가 타입 A ≤ B에 대해 T<A> ≤ T<B>인 경우.
+Contravariant(반공변): 서브타임의 순서가 반대로 보존되는 경우. 즉, 타입의 순서가 좁은(more specific) 타입 ≥ 넓은(more generic) 인 경우. 
+즉, Type constructor가 타입 A ≤ B에 대해 T<A> ≥ T<B>인 경우.
+Bivariant: 넓은 타입으로도, 좁은 타입으로도 변환 가능한 것. 
+즉, Covariant하면서 Contravariant한 것.
+즉, Type constructor가 타입 A ≤ B에 대해 T<A> ≡ T<B>인 경우.
+Invariant(무공변): 타입을 변환할 수 없는 것. 
+즉, Covariant하지도, Contravariant하지도, Bivariant하지도 않은 것.*/
+
+class Animal {
+  constructor(public name: string) {}
+}
+
+class Dog extends Animal {
+  constructor(name: string, public breed: string) {
+    super(name);
+  }
+}
+
+let animals: Animal[] = [new Dog('Rex', 'German Shepherd'), new Dog('Spot', 'Dalmatian')];
+
+function getDog(): Dog { return new Dog('Fido', 'Poodle'); }
+let animalGetter: () => Animal = getDog;
+
+// Readonly and Partial types
+// Readonly - 읽기 전용 유형은 불변성을 보장하므로 개체 속성이 설정된 후에는 변경할 수 없으며, 어레이 및 개체와 같은 복잡한 구조에서 일관성을 유지하는 데 유용
+// Object
+interface Person {
+  name: string;
+  age: number;
+}
+type ReadonlyPerson = Readonly<Person>;
+let john: ReadonlyPerson = { name: 'John', age: 25 }; // 속성값 지정
+// Error: Cannot assign to 'age' because it is a read-only property.
+john.age = 26;
+
+// array
+let numbers: number[] = [1, 2, 3, 4, 5];
+numbers[0] = 0; // doesn't throw an error
+let numbers: ReadonlyArray<number> = [1, 2, 3, 4, 5];
+// Error: Index signature in type 'readonly number[]' only permits reading.
+numbers[0] = 6;
+// Error: Property 'push' does not exist on type 'readonly number[]'.
+numbers.push(6);
+
+// deep immutability(심층 불변성)
+// 모든 레벨에서 불변성을 보장하기 위해 TypeScript는 심층 불변성이라고 알려진 기술을 제공합니다. 이는 const assertion으로 사용하여 달성할 수 있습니다. 개체를 할당하면 모든 중첩된 속성은 불변입니다.
+const person = {
+  name: 'John',
+  details: {
+    age: 25,
+    address: '123 Street'
+  }
+} as const;
+// These will raise errors because of deep immutability.
+person.name = 'Doe';
+person.details.age = 26;
+
+// Partial types
+// 부분 유형은 기존 유형을 사용하여 원래 유형의 모든 속성이 선택 사항인 새 유형을 생성합니다. 특정 인터페이스와 일치하는 개체를 만들고 싶지만 한 번에 필요한 모든 정보를 사용할 수 없는 경우 매우 유용할 수 있습니다.
+interface Employee {
+  id: number;
+  name: string;
+  department: string;
+}
+// 직원 개체를 가져다가 데이터베이스에 추가하는 createEmployee 함수가 있다고 가정해 보겠습니다. 하지만 경우에 따라서는 작성 시점에 모든 직원 세부 정보가 없을 수도 있습니다. 예를 들어, ID와 이름만으로 직원 레코드를 만들고 나중에 부서를 추가할 수도 있습니다. 이 경우 부분 유형을 사용할 수 있습니다:
+function createEmployee(employee: Partial<Employee>) {
+  // Implementation here
+}
+createEmployee({ id: 1, name: 'John' });
+createEmployee({ id: 2, department: 'HR' });
+createEmployee({ name: 'Jane', department: 'Engineering' });
+

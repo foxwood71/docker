@@ -1,0 +1,100 @@
+@ postgres 도커 설치 및 테스트
+@ postgres download
+$ docker pull postgres:latest
+    OR
+$ docker pull postgres:15.8
+
+@ postgres image의 layer의 history를 확인
+$ docker image history postgres
+
+@ postgres image의 metadata 표시
+$ docker image inspect postgres
+
+@ 미정리
+$ docker image tag --help
+
+@ db저장소 생성
+$ mkdir -p ~/projects/gumc/pgsql
+
+@ postgres 실행
+$ docker run -p 5432:5432 --name pgsql \
+-e POSTGRES_HOST_AUTH_METHOD=trust \
+-e POSTGRES_USER=postgres \
+-e POSTGRES_PASSWORD=pgpass \
+-e TZ=Asia/Seoul \
+-v ~/projects/gumc/pgsql/:/var/lib/postgresql/data \
+-d postgres:15.8
+
+ * secret 사용 
+$ docker run -p 5432:5432 --name pgsql \
+-e POSTGRES_USER=postgres \
+-e POSTGRES_PASSWORD_FILE=/run/secrets/pgsql_pw \
+-e TZ=Asia/Seoul \
+-v ~/projects/gumc/pgsql.txt:/run/secrets/pgsql_pw:ro \
+-v ~/projects/gumc/pgsql/:/var/lib/postgresql/data \
+--health-cmd "pg_isready -U postgres -h localhost -p 5432 >> dev/null" \
+--health-interval 10s \
+--health-timeout 5s \
+--health-retries 5 \
+-d postgres:15.8
+
+ cf) -U postgres를 지정하지 않으면 root로 실행해서 에러가 발생한다 
+
+@ 컨테이너 postgresql 접속
+$ docker exec -it [container id or name] bash
+$ psql -U postgres
+postgres=# show server_version;
+
+============================================================================================
+ PostgreSql
+============================================================================================
+ @Lock Mode
+
+ # 테이블 수준의 lock
+
+  아래는 사용 가능한 lock 모드와 PostgreSQL에서 자동으로 사용되는 context입니다. lock 명령어를 통해 명시적으로 lock을 얻을 수 있습니다. 아래 리스트에서 row라는 단어가 포함 되더라도 여기서 설명하는 lock 모드는 모두 테이블 수준의 lock입니다. 이름은 각 lock 모드의 일반적인 사용법에 대한 의미를 내포하지만 테이블 수준의 lock을 거는 것은 동일합니다. lock의 수준에 따라 동일한 테이블에 2개 이상의 lock이 잡힐 수도 있고 없을 수 있습니다.
+  
+  - access share 
+    ACCESS EXCLUSIVE lock 과 충돌하고 나머지 lock과는 충돌하지 않습니다. 보통 SELECT 명령으로 대상 테이블에서 해당 lock을 얻을 수 있습니다. 즉, 테이블을 읽기만 하고 수정, 삭제 등을 하지 않는 쿼리에서 해당 lock을 얻습니다.
+
+  - row share 
+    EXCLUSIVE와 ACCESS EXCLUSIVE lock과 충돌합니다. SELECT FOR UPDATE 와 SELECT FOR SHARE 명령으로 대상 테이블에서 해당 lock을 얻을 수 있습니다.
+
+  - row exclusive 
+    SHARE, SHARE ROW EXCLUSIVE, EXCLUSIVE, ACCESS EXCLUSIVE와 lock이 충돌합니다. UPDATE, DELETE, INSERT 명령으로 대상 테이블에서 해당 lock을 얻을 수 있습니다. 일반적으로 이 lock 모드는 테이블의 데이터를 수정하는 모든 명령어에서 얻을 수 있습니다.
+
+  - share update exclusive
+    SHARE UPDATE EXCLUSIVE, SHARE, SHARE ROW EXCLUSIVE, EXCLUSIVE, ACCESS EXCLUSIVE lock과 충돌합니다. 해당 모드는 스키마 동시 변경 또는 VACUUM 실행으로부터 테이블을 보호합니다. VACUUM (FULL X) ANALYZE, CREATE INDEX CONCURRENTLY, ALTER TABLE VALIDATE 및 기타 ALTER TABLE에 의해 lock을 얻습니다.
+
+  - share
+    ROW EXCLUSIVE, SHARE UPDATE EXCLUSIVE, SHARE ROW EXCLUSIVE, EXCLUSIVE 및 ACCESS EXCLUSIVE lock과 충돌합니다. CREATE INDEX (CONCURRENCY 옵션 X) 에서 해당 lock을 얻을 수 있습니다.
+
+  - share row exclusive
+    ROW EXCLUSIVE, SHARE UPDATE EXCLUSIVE, SHARE, SHARE ROW EXCLUSIVE, EXCLUSIVE 및 ACCESS EXCLUSIVE lock과 충돌합니다. 해당 모드는 동시 데이터 변경으로부터 테이블을 보호하고 한 번에 하나의 세션만 테이블을 차지할 수 있도록 처리합니다. CREATE TRIGGER와 다양한 형태의 ALTER TABLE에 의해 lock을 얻습니다.
+
+  - exclusive
+    ROW SHARE, ROW EXCLUSIVE, SHARE UPDATE EXCLUSIVE, SHARE, SHARE ROW EXCLUSIVE, EXCLUSIVE 및 ACCESS EXCLUSIVE lock과 충돌합니다. 해당 모드는 ACCESS SHARE lock만 허용합니다. 즉, 테이블에서 데이터를 읽고만 있는 트랜잭션이 있다면 병렬로 해당 lock을 잡을 수 있습니다. REFRESH MATERIALIZED VIEW CONCURRENTLY에 의해 lock을 얻습니다.
+
+  - access exclusive 
+    모든 lock과 충돌합니다. 해당 모드는 모든 lock과 충돌하기 때문에 일관성이 가장 유지가 되는 lock입니다. DROP TABLE, TRUNCATE, REINDEX, CLUSTER, VACUUM FULL, REFRESH MATERIALIZED VIEW (CONCURRENTLY 옵션 X) 명령에 의해 얻을 수 있고 많은 ALTER TABLE 명령어에서도 해당 lock을 얻을 수 있습니다. lock 모드를 명시적으로 지정하지 않는다면 LOCK TABLE 구문 기본인 lock입니다.
+
+ 
+  일단 lock을 얻으면 트랜잭션이 끝날 떄까지 유지가 됩니다. 그러나 savepoint를 설정한 다음, lock을 획득하게 되면 savepoint가 롤백될 때 lock이 해제됩니다. 이는 ROLLBACK이 savepoint 이후의 명령을 모두 취소하는 원칙과 동일합니다.
+
+
+
+ # 행 수준의 lock
+
+  row lock은 테이블 lock과는 다르게 한 행에 대해서만 lock을 획득합니다. 하나의 행에만 lock을 걸기 때문에 테이블이나 동일한 테이블의 다른 행에는 영향을 주지 않습니다. 테이블 lock과 마찬가지로 트랜잭션이 종료되거나 savepoint 가 rollback된다면 해제됩니다.
+
+  - for update
+    FOR UPDATE는 SELECT 문에 의해 검색된 행을 업데이트를 위해 lock을 겁니다. 트랜잭션이 끝날 때까지 다른 트랜잭션이 lock을 얻을 수 없으므로 수정이나 삭제를 할 수 없습니다. 해당 lock이 걸려있는 행에서 UPDATE, DELETE, SELECT FOR UPDATE, SELECT FOR NO KEY UPDATE, SELECT FOR SHARE 또는 SELECT FOR KEY SHARE를 시도한다면 lock이 풀릴때까지 차단됩니다. FOR UPDATE lock은 행의 DELETE와 특정 열의 값을 수정하는 UPDATE에 의해 얻을 수 있습니다. 
+
+  - for no key update
+    FOR UPDATE보단 유한 lock입니다. 동일한 행에서 lock을 얻으려고 하는 SELECT FOR KEY SHARE 명령을 차단하지 않습니다. 해당 lock은 FOR UPDATE lock을 얻지 않은 모든 UPDATE 에서 얻을 수 있습니다.
+
+  - for share 
+    shared lock은 다른 트랜잭션이 해당 행에 대해 UPDATE, DELETE, SELECT FOR UPDATE, SELECT FOR NO KEY UPDATE를 수행하지 못하도록 차단하지만 SELECT FOR SHARE, SELECT FOR KEY SHARE는 막지 않습니다.
+F
+  - for key shaer
+    SELECT FOR NO KEY UPDATE, SELECT FOR SHARE, SELECT FOR KEY SHARE를 차단하지 않습니다.

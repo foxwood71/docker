@@ -1,0 +1,97 @@
+environment=PATH="/webapps/patch/venv/bin",VIRTUAL_ENV="/webapps/patch/venv",PYTHONPATH="/webapps/patch/venv/lib/python:/webapps/patch/venv/lib/python/site-packages"
+
+supervisor.conf:
+[program:python-app]
+autorestart = false
+autostart = false
+startsecs = 0
+command = /home/user/Sites/my-site/venv/bin/python /home/user/Sites/my-site/app.py
+startretries = 1
+environment=PYTHONPATH="%(here)s"
+
+
+
+Using Virtualenv with Supervisord
+
+script.py:
+#!/bin/bash
+
+VIRTUAL_ENV=$1
+if [ -z $VIRTUAL_ENV ]; then
+  echo "usage: $0 </path/to/virtualenv> <cmd>"
+  exit 1
+fi
+
+. $VIRTUAL_ENV/bin/activate
+shift 1
+exec "$@"
+deactivate
+
+hello_supervisor.sh:
+#!/bin/bash
+while true
+do 
+    # Echo current timestamp to stdout
+    echo Hello Supervisor: `date`
+    # Echo 'error!' to stderr
+    echo An error ocurred at `date`! >&2
+    sleep 1
+done
+
+[program:virtualenv-app]
+command = /path/to/virtualenv_cmd.sh /path/to/virtualenv python /path/to/script.py
+
+[program:hello_supervisor]
+command=/home/USER/hello_supervisor.sh
+autostart=true
+autorestart=true
+stderr_logfile=/var/log/hello_supervisor.err.log
+stdout_logfile=/var/log/hello_supervisor.out.log
+
+
+
+환경변수 설정
+environment=환경변수명="%(ENV_기존 환경변수명)s"
+environment=FLASK_CONFIGURATION="%(ENV_FLASK_CONFIGURATION)s", NEWRELIC_KEY="%(ENV_NEWRELIC_KEY)s"
+
+[program:myproject_gunicorn]
+user=root
+directory=/var/www/myproject/src/
+command=/var/www/myproject/bin/gunicorn --workers 3 --bind unix:myproject.sock cfehome.wsgi:application
+ 
+autostart=true
+autorestart=true
+stdout_logfile=/var/log/myproject/gunicorn.log
+stderr_logfile=/var/log/myproject/gunicorn.err.log
+
+
+supervisorctl reread
+supervisorctl update
+
+[program:app]
+
+environment=
+
+    SETTINGS="%(ENV_SETTINGS)s",
+
+    DB_NAME="%(ENV_DB_NAME)s",
+
+    DB_PASS="%(ENV_DB_PASS)s",
+
+    DB_USER="%(ENV_DB_USER)s",
+
+    EMAIL_HOST_PASSWORD="%(ENV_EMAIL_HOST_PASSWORD)s",
+
+    SECRET_KEY="%(ENV_SECRET_KEY)s"
+
+command=/home/app/bin/gunicorn_start
+
+user=username
+
+autostart=true
+
+autorestart=true
+
+redirect_stderr=true
+
+stdout_logfile=/home/app/logs/gunicorn-error.log

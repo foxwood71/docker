@@ -1,0 +1,371 @@
+ # Update Rocky Linux
+$ sudo dnf upgrade --refresh
+
+ # Console NetworkManager
+$ sudo dnf install -y NetworkManager NetworkManager-tui net-tools
+$ sudo nmtui
+$ sudo reboot
+
+ # Determining Your Current Linux Kernel Version
+ # Installing the Appropriate Kernel Headers
+$ uname -r
+$ sudo dnf install -y kernel-headers-$(uname -r)
+
+
+ # Installing Development Tools
+$ sudo dnf groupintall -y 'Development Tools'
+
+ #
+ # 필수 프로그램 설치
+ # mc
+ #
+$ sudo dnf install epel-release
+$ sudo dnf update
+$ sudo dnf install -y mc
+$ sudo dnf install -y terminator (선택적 GUI경우)
+
+ # ssh 설정 - 포트변경
+ #  1. /etc/ssh/sshd_config 설정 변경
+ #  2. SELinux 정책변경
+ #  3. sshd 재시작
+
+$ sudo vi /etc/ssh/sshd_config
+  -> line 21		# Port 22
+  -> line 22		Port 2022  ; add line
+
+ # SELinux 정책 관리 프로그램 설치
+$ sudo dnf install -y policycoreutils-python-utils
+
+ # 먼저 현재의 ssh 포트를 확인
+ # 기본 포트는 삭제 불가
+$ sudo semanage port -l | grep ssh
+	ssh_port_t		tcp		22
+
+ # SElinux ssh 포트 정책을 추가한다.
+$ sudo semanage port -a -t ssh_port_t -p tcp 2022
+
+ # 변경 ssh 포트를 확인
+$ sudo semanage port -l | grep ssh
+	ssh_port_t		tcp		2022, 22
+
+ # sshd 재시작
+$ sudo systemctl restart sshd
+
+ # 방화벽 포트개방
+ # 방화벽 정책 확인
+$ sudo firewall-cmd --list-all
+
+ # 방화벽에 변경된 sshd 포트에 대한 정책을 추가
+$ sudo firewall-cmd --permanent --add-port=2022/tcp
+
+ # 방화벽 정책을 적용
+$ sudo firewall-cmd --reload
+
+ # 방화벽 정책 적용 확인
+$ sudo firewall-cmd --list-all
+
+ #
+ # ssh 한글
+ #  -- Optional
+ #
+$ sudo dnf install glibc-langpack-ko -y	# 한글 Language Pack 설치
+$ localectl status					# 설정된 locale을 확인
+$ localectl list-locales				# 지원 가능한 list를 확인
+$ locale -a | grep -i kr				# 한글 locale 설치 확인
+$ localectl set-locale LANG=ko_KR.utf8	# 시스템 언어를 한글로 설정
+$ logout						# 변경 locale 적용
+$ localectl status					# 설정된 locale을 확인
+
+ #
+ # VirtualBox Guest Additions 설치
+ #  -- GUI Optional
+ #
+ # Install VirtualBox Guest Additions on RHEL 9
+ # Install Required Dependencies
+$ sudo dnf install kernel-devel -y
+$ cd /run/media/blue/VBox_GAs_7.0.4/
+$ sudo ./VBoxLinuxAdditions.run
+$ sudo reboot
+
+  #  Verify Guest Additions Installation
+$ sudo systemctl status vboxadd
+
+ #
+ # PostgreSQL 설치
+ #
+
+ # 리포지토리 버전 확인
+$ sudo dnf module list postgresql
+
+ # 기본 버전 비활성화
+$ sudo dnf -qy module disable postgresql
+
+ # 리포지토리 상태 확인
+$ sudo dnf module list postgresql
+
+ # Install PostgreSQL Repository
+$ sudo dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-x86_64/pgdg-redhat-repo-latest.noarch.rpm
+
+ # Install the PostgreSQL Server
+$ sudo dnf repolist
+$ sudo dnf install -y postgresql15-server
+$ sudo dnf install -y postgresql15-server postgresql15-contrib
+
+ # Creating a New PostgreSQL Database Cluster
+$ sudo /usr/pgsql-15/bin/postgresql-15-setup initdb
+$ sudo systemctl start postgresql-15
+$ sudo systemctl enable postgresql-15
+$ sudo systemctl status postgresql-15
+
+ # PostgreSQL Roles
+$ sudo -i -u postgres
+$ psql
+	postgres=# \q
+$ createuser --interactive
+	Enter name of role to add: blue
+	Shall the new role be a superuser? (y/n) y
+$ createdb test_db
+$ exit
+$ psql -d test_db ; blue로 데이터 베이스 접속 확인
+  test_db=# \conninfo ; 접속정보 확인
+  test_db=# \q
+
+$ sudo -i -u postgres
+$ cd ~/15/data
+$ vi postgresql.conf
+  -> line 61		listen_addresses = '*'
+  -> line 60		# listen_addresses = 'localhost'
+
+$ vi pg_hba.conf
+  # IPv4 local connections:
+  -> line 87		#host		all             all             127.0.0.1/32            scram-sha-256
+  -> line 878	host		all             all             0.0.0.0/0		    scram-sha-256
+
+$ exit
+$ sudo systemctl restart postgresql-15
+
+ # 포드 열림 확인
+$ netstat -nap | grep 5432
+
+ # 방화벽 설정
+ # port 열기
+$ sudo firewall-cmd --zone=public --add-port=5432/tcp --permanent
+ # 재실행
+$ sudo firewall-cmd --reload
+ # 정보 확인하기
+$ sudo firewall-cmd --list-all
+
+ # 사용자 Pass word 설정
+$ sudo -u postgres psql
+  postgres=# ALTER USER postgres WITH PASSWORD 'cicsii';
+  ALTER ROLE
+  postgres=# ALTER USER blue WITH PASSWORD 'cicsii';
+  postgres=# \q
+
+
+ #
+ # PgAdmin4 설치
+ #
+
+ # Setup Repository
+$ sudo rpm -i https://ftp.postgresql.org/pub/pgadmin/pgadmin4/yum/pgadmin4-redhat-repo-2-1.noarch.rpm
+
+ # install pgadmin4 package
+  // Install for both desktop and web modes.
+  $ sudo dnf -y install pgadmin4
+
+  // Install for desktop mode only.
+  $ sudo dnf -y install pgadmin4-desktop
+
+  // Install for web mode only.
+  $ sudo dnf -y install pgadmin4-web
+
+ # Configure pgadmin4 web mode
+$ sudo /usr/pgadmin4/bin/setup-web.sh
+  Setting up pgAdmin 4 in web mode on a Redhat based platform...
+  Creating configuration database...
+  NOTE: Configuring authentication for SERVER mode.
+
+  Enter the email address and password to use for the initial pgAdmin user account:
+
+  Email address: blue@gumc.or.kr
+  Password: cicsii
+  Retype password: cicsii
+  pgAdmin 4 - Application Initialisation
+  ======================================
+  Creating storage and log directories...
+  Configuring SELinux...
+  The Apache web server is not running. We can enable and start the web server for you to finish pgAdmin 4 installation. Continue (y/n)? y
+  Created symlink /etc/systemd/system/multi-user.target.wants/httpd.service → /usr/lib/systemd/system/httpd.service.
+  Apache successfully enabled.
+  Apache successfully started.
+  You can now start using pgAdmin 4 in web mode at http://127.0.0.1/pgadmin4
+
+ # Configure firewall
+$ sudo firewall-cmd --add-service=http --permanent
+  success
+$ sudo firewall-cmd --reload
+  success
+
+
+ #
+ # vsftpd 설치 [가상유저모드 ftp Jail (=~ chroot), SSL/TLS]
+ #
+
+ # install ssl
+$ sudo dnf install openssl
+
+ # install vsftpd
+$ sudo dnf install -y vsftpd
+$ sudo systemctl start vsftpd
+$ sudo systemctl enable vsftpd
+$ sudo systemctl status vsftpd
+
+# generate the VSFTPD certificate and its key
+$ sudo openssl req -x509 -nodes -days 1825 \
+  -newkey rsa:2048 -keyout /etc/vsftpd/vsftpd.key -out /etc/vsftpd/vsftpd.pem
+
+ # configuration vsftpd
+$ sudo systemctl stop vsftpd
+$ sudo systemctl status vsftpd
+$ sudo cp /etc/vsftpd/vsftpd.conf /etc/vsftpd/vsftpd.conf.bak
+$ sudo vi /etc/vsftpd/vsftpd.conf
+  -> line 15  local_enable=YES          # 로컬 계정 사용자 접속허용
+  -> line 82  ascii_upload_enable=YES   # ascii 모드 업로드 허용
+  -> line 83  ascii_download_enable=YES # ascii 모드 다운로드 허용
+  -> line 100 chroot_local_user=yes
+      # chroot_local_user가 NO일 때 chroot_list_file에 지정된 사용자만 chroot를 적용한다.
+      # chroot_local_user가 YES일 때 chroot_list_file에 지정된 사용자만 chroot를 적용하지 않는다.
+  -> line 101 chroot_list_enable=yes    # chroot 적용 / 미적용 사용자 목록 파일 사용
+  -> line 103 chroot_list_file=/etc/vsftpd.chroot_list # 파일에 chroot 적용 / 미적용 사용자 등록
+  -> line 109 ls_recurse_enable=YES     # ftp 접속에서는 ls 사용시 서브디렉토리들의 목록들까지 한번에 볼 수 있는 –R 옵션을 허용
+  -> line 114 listen=NO
+      # listen=NO일 때  inetd 모드로 동작, background=NO로 설정                  ; FTP 접속이 적을 경우 효율적
+      # listen=YES일 때  독립모드(standalone)로 데몬 동작, background=YES로 설정  ; FTP접속이 많을 경우 효율적\
+  -> line 125 pam_service_name=vsftpd
+      # /etc/pam.d/vsftpd 디렉토리 내의 파일 이름을 수정할때만 수정한다
+  -> 아래부분 추가
+      # SSL configuration (TLS v1.2)
+     ssl_enable=YES
+     ssl_tlsv1_2=YES
+     ssl_sslv2=NO
+     ssl_sslv3=NO
+     rsa_cert_file=/etc/vsftpd/vsftpd.pem
+     rsa_private_key_file=/etc/vsftpd/vsftpd.key
+
+      # Prevent anonymous users from using SSL
+     allow_anon_ssl=NO
+      # Force all non-anonymous logins to use SSL for data transfer
+     force_local_data_ssl=YES
+      # Force all non-anonymous logins to use SSL to send passwords
+     force_local_logins_ssl=YES
+      # Select the SSL ciphers VSFTPD will permit for encrypted SSL connections with the ssl_ciphers option.   - virtual user not use
+      #ssl_ciphers=HIGH
+      # Turn off SSL reuse  - virtual user not use
+      #require_ssl_reuse=NO
+
+      # Passive FTP ports can be allocated a minimum and maximum range for data connections.
+     pasv_enable=YES
+     pasv_min_port=50000
+     pasv_max_port=50100
+     # pasv_address=X.X.X.X          ; indicates the IP address in the passive mode.
+
+      #Setting up SSL debug
+     debug_ssl=YES
+
+      # virtual users configure
+     virtual_use_local_privs=YES
+     user_config_dir=/etc/vsftpd/vsftpd_user_conf
+     guest_enable=YES
+     nopriv_user=vsftpd
+     guest_username=vsftpd
+
+     allow_writeable_chroot=YES
+
+
+ # Configure firewall
+$ sudo firewall-cmd --add-service=ftp --permanent --zone=public
+ # allow passive ports 50000-50100
+$ sudo firewall-cmd --permanent --add-port=50000-50100/tcp
+$ sudo firewall-cmd --reload
+
+ # make chroot_list
+$ sudo touch /etc/vsftpd/chroot_list
+$ sudo vim /etc/vsftpd/chroot_list
+  # chroot 미적용 사용자 등록
+  blue
+
+ # 접속허가 host 등록
+$ sudo vim /etc/host.allow
+  # 프로세스별 접속허가 host 등재 ex) vsftpd:192.168.11.0/24
+  vsftpd:192.168.11.0/24
+
+ # 접속불허 host 등록
+$ sudo vim /etc/host.deny
+  # 프로세스별 접속허가 host 등재 ex) ALL <= 허가된 호스트 외에는 모두 차단
+  vsftpd:ALL
+
+ # VSFTP and configure virtual users
+
+ # pam_userdb.so 존재확인
+$ ls -l /lib64/security/pam_userdb.so
+
+ # 가상 사용자 설정
+$ sudo groupadd nogroup
+$ sudo useradd --home-dir /home/vsftpd --gid nogroup -m --shell /bin/false vsftpd
+$ cd /etc/vsftpd
+ # Configure virtual users
+$ sudo vi vusers.txt
+  user_name_a
+  user_password_a
+  user_name_b
+  user_password_b
+
+  * ex -----
+  blue_v
+  123456
+  orange_v
+  123456
+
+ # 사용자 db 생성용 db_load명령어 설치
+$ sudo dnf install libdb-utils
+
+ # 사용자 db 생성 및 권한 변경
+$ sudo db_load -T -t hash -f vusers.txt vsftpd-virtual-user.db
+$ sudo chmod 600 vsftpd-virtual-user.db
+$ sudo rm vusers.txt
+
+ # /root에 디렉토리에 백업 파일을 저장할 디렉토리 생성 및 보관 편집
+$ sudo mkdir /root/backup_vsftpd_pam
+$ sudo cp /etc/pam.d/vsftpd /root/backup_vsftpd_pam/
+$ sudo vi /etc/pam.d/vsftpd
+  "#%PAM-1.0"을 제외한 모든 내용을 삭제하고 다음 라인 추가
+  auth       required     pam_userdb.so db=/etc/vsftpd/vsftpd-virtual-user
+  account    required     pam_userdb.so db=/etc/vsftpd/vsftpd-virtual-user
+  session    required     pam_loginuid.so
+
+  # 가상 사용자의 구성 파일을 생성
+$ sudo mkdir /etc/vsftpd/user_conf
+$ sudo vi /etc/vsftpd/user_conf/[username]
+
+  # 가상 사용자의 프로 파일을 아래와 같이 입력한다
+  ?? user_sub_token=$USER
+  ?? local_root=/mnt/temp_dir/photos/stories/$USER
+
+  local_root=/var/vsftpd/[username]
+  anon_upload_enable=YES
+  anon_world_readable_only=NO
+  anon_mkdir_write_enable=YES
+  anon_other_write_enable=YES
+
+ # 가상 사용자 FTP 작업디렉토리 생성 및 권한 설정
+ # /var/vftp; data Directory
+ # [dr-x------] vuser1 # Virtual User home directory, you can add vuser2, vuser3. ..
+ # [drwxr-xr-x] rootdir# virtual user FTP working directory, you can read and write operations here.
+$ sudo mkdir -p /var/vftpd
+$ sudo mkdir -p /var/vftpd/[username]
+$ sudo chmod 500 /var/vftpd/[username]
+$ sudo chown -R vsftpd.nogroup /var/vftpd
+
+ # vsftpd 재시작
+$ sudo systemctl start vsftpd

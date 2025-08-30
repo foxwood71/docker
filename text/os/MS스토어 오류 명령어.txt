@@ -1,0 +1,7 @@
+MS스토어 오류 명령어
+
+
+DISM /Online /Cleanup-image /Restorehealth
+
+
+sfc /scannow

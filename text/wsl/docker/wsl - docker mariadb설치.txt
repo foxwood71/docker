@@ -1,0 +1,26 @@
+@ mariadb 도커 설치 및 테스트
+@ mariadb download
+$ docker pull mariadb:latest
+    OR
+$ docker pull mariadb:12.17
+
+@ mariadb image의 layer의 history를 확인
+$ docker image history mariadb
+
+@ mariadb image의 metadata 표시
+$ docker image inspect mariadb
+
+@ 미정리
+$ docker image tag --help
+
+@ db저장소 생성
+$ mkdir -p ~/projects/gumc/pgsql
+
+@ mariadb 실행
+$ docker run -p 5432:5432 --name pgsql \
+-e mariadb_HOST_AUTH_METHOD=trust \
+-e mariadb_USER=mariadb \
+-e mariadb_PASSWORD=cicsii \
+-e TZ=Asia/Seoul \
+-v /home/blue/projects/gumc/pgsql/:/var/lib/mariadbql/data \
+-d mariadb:12.17

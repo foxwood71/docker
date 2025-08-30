@@ -1,0 +1,6 @@
+tpm - tpm.msc
+secure boot  - msinfo32
+dep - win + i - 개인정보 및 보안 - windows 보안 -> 앱 및 브라우저 컨트롤 Exploit Protection 설정
+    - 고급 시스템 설정 보기
+
+UEFI MAT - msinfo32

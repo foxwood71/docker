@@ -1,0 +1,120 @@
+// Classes
+// Class basics and constructors
+class Car1 {
+  brand: string;
+  model: string;
+  year: number;
+}
+
+let myCar1 = new Car1();
+myCar1.brand = 'Toyota';
+myCar1.model = 'Corolla';
+myCar1.year = 2010;
+
+class Car2 {
+  brand: string;
+  model: string;
+  year: number;
+  constructor(brand: string, model: string, year: number) {
+    this.brand = brand;
+    this.model = model;
+    this.year = year;
+  }
+}
+let myCar2 = new Car2('Toyota', 'Corolla', 2010);
+// TypeScript further simplifies this with parameter properties, allowing you to declare and initialize a class property in one place:
+class Car3 {
+  constructor(
+    public brand: string,
+    public model: string,
+    public year: number
+  ) { }
+}
+
+// Inheritance in classes
+class Vehicle {
+  speed: number;
+  constructor(speed: number) {
+     this.speed = speed;
+  }
+
+  move() {
+    console.log(`The vehicle is moving at ${this.speed} miles per hour.`);
+  }
+}
+
+class Car4 extends Vehicle {
+  wheels: number;
+  constructor(speed: number, wheels: number) {
+    super(speed);
+     this.wheels = wheels;
+  }
+  honk() {
+    console.log('Beep beep!');
+  }
+}
+
+// abstract classes
+abstract class Shape1 {
+    abstract getArea(): number;
+}
+
+class Circle1 extends Shape1 {
+  constructor(public radius: number) {
+    super();
+  }
+  getArea(): number {
+    return Math.PI * this.radius ** 2;
+  }
+}
+// Encapsulation: private, public, and protected modifiers
+// Public modifiers
+class Circle2 {
+  radius: number;
+  constructor(radius: number) {
+    this.radius = radius;
+  }
+  getArea(): number {
+    return Math.PI * this.radius ** 2;
+  }
+}
+const myCircle2 = new Circle2(3);
+console.log(myCircle2.radius);  // Outputs: 3
+console.log(myCircle2.getArea());  // Outputs: 28.27 (rounded)
+
+// Private modifiers
+class Circle3 {
+  private radius: number;
+  constructor(radius: number) {
+    this.radius = radius;
+  }
+  getArea(): number {
+    return Math.PI * this.radius ** 2;
+  }
+  getRadius(): number {
+    return this.radius;
+  }
+}
+const myCircle3 = new Circle3(3); 
+// console.log(myCircle3.radius);  
+// Error: Property 'radius' is private and only accessible within class 'Circle'. 
+console.log(myCircle3.getArea());  // Outputs: 28.27 (rounded)
+
+// Protected modifier
+class Shape2 {
+  protected area: number;
+  constructor(area: number) {
+    this.area = area;
+  }
+}
+
+class Circle4 extends Shape2 {
+  radius: number;
+  constructor(radius: number) {
+    super(Math.PI * radius ** 2);
+    this.radius = radius;
+  }
+  getArea(): number {
+    return this.area;
+  }
+}

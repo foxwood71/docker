@@ -1,0 +1,113 @@
+# browser에서 port 5050으로 접속
+# id/pass 입력후
+# 서버등록에서 주소를 pgsql / 사용자를 postgres로 설정하고 등록
+#
+# docker-compose.yml
+# docker run -p 5432:5432 --name pgsql \
+# -e POSTGRES_USER=postgres \
+# -e POSTGRES_PASSWORD_FILE=/run/secrets/pgsql_pw \
+# -e TZ=Asia/Seoul \
+# -v ~/projects/gumc/pgsql.txt:/run/secrets/pgsql_pw:ro \
+# -v ~/projects/gumc/pgsql/:/var/lib/postgresql/data \
+# --health-cmd "pg_isready -U postgres -h localhost -p 5432 >> dev/null" \
+# --health-interval 10s \
+# --health-timeout 5s \
+# --health-retries 5 \
+# -d postgres:15.8
+
+
+services:
+  postgres:
+    image: postgres:15.8
+    container_name: pgsql
+    restart: always
+    volumes:
+      # - ./projects/gumc/pgsql/init/:/docker-entrypoint-initdb.d/
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - pg_network
+    ports:
+      # Map host port 5432 to container port 5432
+      - 5432:5432
+    secrets:
+      - pgsql_password
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: pgpass
+      # POSTGRES_PASSWORD_FILE: /run/secrets/pgsql_password
+      # POSTGRES_HOST_AUTH_METHOD: trust # allow all connections without a password. This is *not* recommended for prod
+      PGDATA: /var/lib/postgresql/data
+      TZ: Asia/Seoul
+    healthcheck:
+    # docker inspect --format "{{json .State.Health }}" pgsql | jq -> healthcheck log view
+      # test: ["CMD", "pg_isready", "-d", "db_prod"]
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      # test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost", "-p", "5432"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: always
+    container_name: pgadmin
+    environment:
+      # Default email for pgAdmin 4
+      PGADMIN_DEFAULT_EMAIL: pgadmin@pgadmin.org
+      # Password for pgAdmin 4
+      # PGADMIN_DEFAULT_PASSWORD: pgadpass
+      PGADMIN_DEFAULT_PASSWORD_FILE: /run/secrets/pgadmin4_password
+      TZ: Asia/Seoul
+    secrets:
+      - pgadmin4_password
+    volumes:
+      # Mount a volume to persist pgAdmin 4 data
+      - pgadmin_data:/var/lib/pgadmin
+    ports:
+      # Map host port 5050 to container port 80
+      - 5050:80
+    networks:
+      - pg_network
+    depends_on:
+      # Ensure that this service starts after 'postgres'
+      postgres:
+        condition: service_healthy
+
+volumes:
+  # volume for PostgreSQL
+  pg_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}/pgsql
+  pgadmin_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}/pgadmin
+
+networks:
+  # bridge driver for the pg-network
+  pg_network:
+    driver: bridge
+
+# 도커 스웜(Docker Swarm) 모드 활성화 필요 
+# 1. 지정된 경로의 텍스트 파일 내용을 읽어들여 생성한다.
+# docker secret create my-secret ~/my-secret.json
+# 2. 'STDIN' 으로 들어온 입력값을 받아서 생성한다.
+# echo "<string>" | docker secret create <Secret 이름> - <value> => secret object create
+# $ echo "pgpass" | docker secret create pgsql_password -
+# $ echo "pgadpass" | docker secret create pgadmin4_password -
+# $ docker secret ls <- 확인방법
+# $ docker secret inspect <Secret 이름> <- 상세 확인 
+# $ docker secret rm <Secret 이름> <- 삭제
+secrets:
+  pgsql_password:
+    # external: true
+    file: ${PWD}/pgsql.txt
+  pgadmin4_password:
+    # external: true
+    file: ${PWD}/pgadmin4.txt

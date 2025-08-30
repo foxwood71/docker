@@ -1,0 +1,50 @@
+@ PostgreSQL 최신 배포판 설치를 위해 dnf Repository를 연결합니다.
+$ sudo dnf dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-8-x86_64/pgdg-redhat-repo-latest.noarch.rpm
+
+$ sudo dnf update
+
+$ sudo dnf install -y postgresql14-server
+
+$ sudo passwd postgres
+    New password:
+    Retype new password:
+    passwd: password updated successfully
+
+$ su - postgres [or] sudo -i -u postgres
+
+postgres$ /usr/pgsql-14/bin/postgresql-14-setup initdb
+
+postgres$ exit
+
+$ sudo systemctl status postgresql-14
+$ sudo systemctl enable postgresql-14
+$ sudo systemctl start postgresql-14
+
+$ sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'password';"
+
+$ sudo -u postgres psql -c 'SHOW config_file'
+    could not change directory to "/home/blue": Permission denied
+                config_file
+    -----------------------------------------
+    /etc/postgresql/14/main/postgresql.conf
+    (1 row)
+
+$ sudo vim /etc/postgresql/14/main/postgresql.conf
+    #listen_addresses = 'localhost' 
+        -> listen_addresses = '*' 
+
+
+$ sudo -u postgres psql -c 'SHOW hba_file'
+    could not change directory to "/home/blue": Permission denied
+                hba_file
+    -------------------------------------
+    /etc/postgresql/14/main/pg_hba.conf
+    (1 row)
+
+$ sudo vim /etc/postgresql/14/main/pg_hba.conf
+    host    all             all             127.0.0.1/32            scram-sha-256
+    ->  host    all             all              0.0.0.0/0           scram-sha-256
+    host    all             all             ::1/128                 scram-sha-256
+    ->  host    all             all              ::/0                scram-sha-256
+
+$ sudo service postgresql restart

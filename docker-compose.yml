@@ -1,0 +1,195 @@
+
+# version: "3.8"
+
+
+secrets:
+  pgsql-password:
+    file: ${PWD}/pgsql/pass.txt
+  pgadm-password:
+    file: ${PWD}/pgadm/pass.txt
+
+
+networks:
+  # bridge driver for the app_net
+  app-net:
+    driver: bridge
+    # external: false
+
+
+volumes:
+  pgsql-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}/vol/pgsql
+  
+  pgadm-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}/vol/pgadm
+
+  gitea-data:
+      driver: local
+      driver_opts:
+        type: none
+        o: bind
+        device: ${PWD}/vol/gitea/data
+
+  gitea-config:
+      driver: local
+      driver_opts:
+        type: none
+        o: bind
+        device: ${PWD}/vol/gitea/etc
+
+        
+services:
+  postgres:
+    container_name: pgsql
+    build:
+      context: ./pgsql
+      dockerfile: Dockerfile
+    restart: on-failure 
+    #restart: always
+    volumes:
+      - pgsql-data:/var/lib/postgresql/data
+      #- ./pgsql/pgsql.crt:/etc/ssl/certs/server.crt                                          -> Dockerfile로 이전
+      #- ./pgsql/pgsql.key:/etc/ssl/certs/server.key                                          -> Dockerfile로 이전
+      #- ./pgsql/custom-entrypoint.sh:/custom-entrypoint.sh                                   -> Dockerfile로 이전
+      #- ./pgsql/01_set_config.sh:/docker-entrypoint-initdb.d/01_set_config.sh                -> Dockerfile로 이전
+      #- ./pgsql/02_set_config.sql:/docker-entrypoint-initdb.d/02_set_config.sql              -> Dockerfile로 이전
+      #- ./pgsql/03_init-extensions.sql:/docker-entrypoint-initdb.d/03_init-extensions.sql    -> Dockerfile로 이전
+      # - ./pgsql/init.sh:/docker-entrypoint-initdb.d/init.sh
+      # - ./pgsql:/docker-entrypoint-initdb.d # 디렉토리 전체 복사
+      # - /etc/localtime:/etc/localtime:ro
+    # entrypoint: ["/custom-entrypoint.sh"]                                                   -> Dockerfile로 이전
+    networks:
+      - app-net
+    ports:
+      # Map host port 5432 to container port 5432
+      - "${POSTGRES_PORT}:${POSTGRES_PORT}"
+    secrets:
+      - pgsql-password
+    environment:
+      TZ: Asia/Seoul
+      POSTGRES_PASSWORD_FILE: /run/secrets/pgsql-password
+      POSTGRES_USER: ${POSTGRES_USER}
+      # POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      # - POSTGRES_HOST_AUTH_METHOD: trust # allow all connections without a password. This is *not* recommended for prod
+    env_file: # container 내부 환경 변수 설정 파일
+      - ./pgsql/.env
+#    entrypoint: ["/usr/local/bin/entrypoint.sh"]
+#    entrypoint: 
+#      - /bin/sh -c "chown postgres:postgres /etc/ssl/certs/server.key && chmod 600 /etc/ssl/certs/server.key && exec docker-entrypoint.sh postgres"
+    healthcheck:
+      # docker inspect --format "{{json .State.Health }}" pgsql | jq -> healthcheck log view
+      test: ["CMD-SHELL", "pg_isready -U postgres -h localhost -q || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 360s
+
+
+  pgadmin4:
+    image: dpage/pgadmin4:latest
+    restart: always
+    container_name: pgadm
+    volumes:
+      # Mount a volume to persist pgAdmin 4 data
+      - pgadm-data:/var/lib/pgadmin
+      - ./pgadm/pgadm.crt:/certs/server.cert
+      - ./pgadm/pgadm.key:/certs/server.key
+      - ./pgadm/init.sh:/docker-entrypoint-initdb.d/init.sh
+      #- /etc/localtime:/etc/localtime:ro
+    networks:
+      - app-net
+    ports:
+      # Map host port 5050 to container port 15080:80, 15443:5443
+      - "${PGADMIN_PORT_EXT}:${PGADMIN_PORT_INT}"
+      - "${PGADMIN_PORT_SSL_EXT}:${PGADMIN_PORT_SSL_INT}"
+    secrets:
+      - pgadm-password
+    environment:
+      TZ: Asia/Seoul
+      PGADMIN_DEFAULT_PASSWORD_FILE: /run/secrets/pgadm-password
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_DEFAULT_EMAIL}" 
+      # PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_DEFAULT_PASSWORD}" 
+      PGADMIN_ENABLE_TLS: 1
+    env_file: # container 내부 환경 변수 설정 파일
+      - ./pgadm/.env
+    depends_on:
+      # Ensure that this service starts after 'postgres'
+      postgres:
+        condition: service_healthy
+
+
+  gitea:
+    image: gitea/gitea:latest
+    container_name: gitea
+    restart: always
+    volumes:
+      - gitea-data:/data
+      # - gitea-config:/etc/gitea  -- 미사용
+      # OPTIONAL. your custom generated certs from local folder mysite.com
+      - ./gitea/gitea.crt:/certs/server.cert
+      - ./gitea/gitea.key:/certs/server.key
+      - ./gitea/init.sh:/docker-entrypoint-initdb.d/init.sh
+      #- /etc/timezone:/etc/timezone:ro
+      #- /etc/localtime:/etc/localtime:ro
+    networks:
+      - app-net
+    ports:
+      #- "13443:443"
+      - "3000:3000"
+      - "222:22"
+    environment:
+      TZ: Asia/Seoul
+      USER_UID: 1000
+      USER_GID: 1000
+      #GITEA__[SECTION_NAME]__[VARIABLE]: value
+      # database
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: pgsql:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: gitea
+
+      # server
+      #GITEA__server__DOMAIN: localhost 기본값은 미설정
+      #GITEA__server__SSH_DOMAIN: localhost 기본값은 미설정
+      GITEA__server__HTTP_PORT: 3000
+      #GITEA__server__REDIRECT_OTHER_PORT: true
+      GITEA__server__PROTOCOL: https
+      #GITEA__server__ROOT_URL: 기본값은 미설정
+
+      # COMMENT OUT LETSENCRYPT VALUES IF YOU HAVE OWN CERTS FILES!!
+      #GITEA__server__ENABLE_ACME: true
+      #GITEA__server__ACME_ACCEPTTOS: true
+      #GITEA__server__ACME_DIRECTORY: https
+      #GITEA__server__ACME_EMAIL: my@email.com
+      
+      # OPTIONAL. OWN CERTS FILES IF YOU HAVE THE ONES
+      GITEA__server__CERT_FILE: /certs/server.cert
+      GITEA__server__KEY_FILE: /certs/server.key
+
+    # environment: app.ini
+    #  - GITEA__security__SECRET_KEY=[value returned by generate secret SECRET_KEY]
+    #  - GITEA__security__INTERNAL_TOKEN=[value returned by generate secret INTERNAL_TOKEN]
+    #  - GITEA__mailer__ENABLED=true
+    #  - GITEA__mailer__FROM=${GITEA__mailer__FROM:?GITEA__mailer__FROM not set}
+    #  - GITEA__mailer__PROTOCOL=smtps
+    #  - GITEA__mailer__SMTP_ADDR=${GITEA__mailer__SMTP_ADDR:?GITEA__mailer__SMTP_ADDR not set}
+    #  - GITEA__mailer__SMTP_PORT=${GITEA__mailer__SMTP_PORT:?GITEA__mailer__SMTP_PORT not set}
+    #  - GITEA__mailer__USER=${GITEA__mailer__USER:-apikey}
+    #  - GITEA__mailer__PASSWD="""${GITEA__mailer__PASSWD:?GITEA__mailer__PASSWD not set}""""
+
+    env_file: # container 내부 환경 변수 설정 파일
+      - ./gitea/.env
+    depends_on:
+      # Ensure that this service starts after 'postgres'
+      postgres:
+        condition: service_healthy

@@ -1,0 +1,59 @@
+
+$ sudo apt update
+
+$ sudo apt upgrade
+
+$ sudo apt autoremove
+
+$ sudo apt install postgresql postgresql-contrib
+$ psql --version
+    psql (PostgreSQL) 14.6 (Ubuntu 14.6-0ubuntu0.22.04.1)
+
+$ sudo service postgresql status
+    14/main (port 5432): down
+
+$ sudo service postgresql start
+     * Starting PostgreSQL 14 database server
+$ sudo service postgresql status
+    14/main (port 5432): online
+
+$ sudo service postgresql stop
+     * Stopping PostgreSQL 14 database server                                                                        [ OK ]
+$ sudo service postgresql status
+    14/main (port 5432): down
+
+$ sudo passwd postgres
+    New password:
+    Retype new password:
+    passwd: password updated successfully
+
+
+$ sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'password';"
+
+
+$ sudo -u postgres psql -c 'SHOW config_file'
+    could not change directory to "/home/blue": Permission denied
+                config_file
+    -----------------------------------------
+    /etc/postgresql/14/main/postgresql.conf
+    (1 row)
+
+$ sudo vim /etc/postgresql/14/main/postgresql.conf
+    #listen_addresses = 'localhost' 
+        -> listen_addresses = '*' 
+
+
+$ sudo -u postgres psql -c 'SHOW hba_file'
+    could not change directory to "/home/blue": Permission denied
+                hba_file
+    -------------------------------------
+    /etc/postgresql/14/main/pg_hba.conf
+    (1 row)
+
+$ sudo vim /etc/postgresql/14/main/pg_hba.conf
+    host    all             all             127.0.0.1/32            scram-sha-256
+    ->  host    all             all              0.0.0.0/0           scram-sha-256
+    host    all             all             ::1/128                 scram-sha-256
+    ->  host    all             all              ::/0                scram-sha-256
+
+$ sudo service postgresql restart
